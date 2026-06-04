@@ -139,7 +139,7 @@ void Sensor::Update(Scalar dt)
         eleapsedTime += dt;
         Scalar invFreq = Scalar(1)/freq;
         
-        if(eleapsedTime >= invFreq)
+        while(eleapsedTime >= invFreq)
         {
             InternalUpdate(invFreq);
             eleapsedTime -= invFreq;

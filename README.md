@@ -2,6 +2,31 @@
 # ***Stonefish***
 ### An advanced simulation tool developed for marine robotics.
 
+## SynUW-VIBench Fixed-Step Patch
+
+This branch contains the Stonefish C++ patches used for the SynUW-VIBench
+fixed-step underwater recordings. It is not a clean upstream Stonefish checkout.
+The original experiments built this branch and loaded it at runtime through the
+Stonefish build library path.
+
+The patch makes three changes needed for stable DAVIS346-style stereo plus
+1000 Hz event-camera recording:
+
+- `Library/src/sensors/Sensor.cpp`: sensor updates use a catch-up `while` loop
+  instead of a single `if` update, so high-rate sensors do not drop updates when
+  elapsed simulation time exceeds one sampling interval.
+- `Library/src/graphics/OpenGLPipeline.cpp`: the renderer drains all pending
+  non-continuous camera views per frame, preventing a 1000 Hz event camera from
+  starving lower-rate stereo views.
+- `Library/src/graphics/OpenGLRealCamera.cpp`: RGB readback sets
+  `GL_PACK_ALIGNMENT` to 1, fixing row-padding artifacts for DAVIS346-width
+  images (`346 x 260`).
+
+Use this branch, together with the SynUW-VIBench Stonefish ROS2/scenario
+environment, to reproduce the fixed-step synthetic recordings. Cloning upstream
+Stonefish without these changes may not reproduce the same event/stereo sensor
+timing and image readback behavior.
+
 Stonefish is a C++ library combining a physics engine and a lightweight rendering pipeline. The physics engine is based on the core functionality of the [Bullet Physics](https://pybullet.org) library, extended to deliver realistic simulation of marine robots. It is directed towards researchers in the field of marine robotics but can as well be used as a general purpose robot simulator. 
 
 Stonefish includes advanced hydrodynamic computations based on actual geometry of bodies, to better approximate hydrodynamic forces and allow for effects not possible when using symbolic models. The rendering pipeline, developed from the ground up, delivers realistic rendering of atmosphere, ocean and underwater environment. Special focus was put on the latter, where effects of wavelength-dependent light absorption and scattering were considered (other simulators often use only blue fog). 

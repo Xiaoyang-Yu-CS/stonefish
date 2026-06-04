@@ -184,7 +184,12 @@ void OpenGLRealCamera::DrawLDR(GLuint destinationFBO, bool updated)
 
         OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, cameraColorTex[1]);
         glBindBuffer(GL_PIXEL_PACK_BUFFER, cameraPBO);
+        // Pack alignment must be 1 to handle widths that are not multiples of 4
+        // (e.g. 346 px DAVIS346): RGB8 = 3 bytes/px, default GL_PACK_ALIGNMENT=4
+        // pads each row, causing per-row pixel shift in the readback buffer.
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
         glGetTexImage(GL_TEXTURE_2D, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+        glPixelStorei(GL_PACK_ALIGNMENT, 4);
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
         OpenGLState::UnbindTexture(TEX_POSTPROCESS1);
         newData = true;

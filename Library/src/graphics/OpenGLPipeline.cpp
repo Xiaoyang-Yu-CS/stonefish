@@ -433,10 +433,18 @@ void OpenGLPipeline::Render(SimulationManager* sim)
     }
     else if(updateCount < (unsigned int)viewsQueue.size())
     {
-        ++updateCount;
-        auto it = std::find(viewsNoUpdate.begin(), viewsNoUpdate.end(), viewsQueue[updateCount-1]);
-        if(it != viewsNoUpdate.end())
-            viewsNoUpdate.erase(std::find(viewsNoUpdate.begin(), viewsNoUpdate.end(), viewsQueue[updateCount-1]));
+        // PATCH: drain enough non-continuous views per frame to keep up with
+        // total view rate. With one fast EBC sensor at 1000Hz and stereo at
+        // 20Hz, the original "consume one per frame" rule starves stereo.
+        // We instead schedule ALL pending non-continuous views each frame.
+        unsigned int target = (unsigned int)viewsQueue.size();
+        for(unsigned int k = updateCount; k < target; ++k)
+        {
+            auto it = std::find(viewsNoUpdate.begin(), viewsNoUpdate.end(), viewsQueue[k]);
+            if(it != viewsNoUpdate.end())
+                viewsNoUpdate.erase(it);
+        }
+        updateCount = target;
     }
 
     //Loop through all views -> trackballs, cameras, depth cameras...
